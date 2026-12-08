@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { and, asc, eq, lte } from "drizzle-orm";
 import { db } from "@/db";
 import { agentTasks, notifications } from "@/db/schema";
@@ -15,7 +16,7 @@ export async function GET(request:Request) {
       const agent=createEnzoAgent(job.ownerId);
       const result=await agent.generate({prompt:`Scheduled task requested by the workspace owner. Do the safe internal research or preparation described below. Do not send external messages or make financial commitments. Report what you completed and what requires owner approval.\n\nTask: ${job.prompt}`});
       await db.update(agentTasks).set({status:"completed",result:result.text,completedAt:new Date()}).where(eq(agentTasks.id,job.id));
-      await db.insert(notifications).values({id:crypto.randomUUID(),ownerId:job.ownerId,title:"ENZO AI completed a task",body:result.text.slice(0,1800)});
+      await db.insert(notifications).values({id:randomUUID(),ownerId:job.ownerId,title:"ENZO AI completed a task",body:result.text.slice(0,1800)});
       results.push({id:job.id,status:"completed"});
     } catch(error) {
       const message=error instanceof Error?error.message:"Agent run failed";
