@@ -1,61 +1,104 @@
 # NEZA ENZO · AgencyOS
 
-AgencyOS is being upgraded from a browser-only prototype into a full-stack agency operations workspace for NEZA ENZO.
+AgencyOS is the cloud operations workspace for NEZA ENZO. This branch prepares the existing Next.js application for a zero-charge hosting setup using Cloudflare Workers and Supabase Free.
 
-## Current cloud build
+## Application features
 
-- **Secure sign-in:** Better Auth email/password sessions.
-- **Cloud database:** PostgreSQL through Drizzle ORM. Neon is a suitable hosted PostgreSQL option.
-- **Client CRM:** client directory, contacts and notes.
-- **Lead pipeline:** lead records, estimated values and follow-up dates.
-- **Projects and tasks:** client-linked projects, task priorities and due dates.
-- **Invoices:** create invoices, generate downloadable/printable PDFs, and manually mark payments received. Marking an invoice paid records income once.
-- **Proposals:** save proposal drafts with scope, price and validity.
-- **Financial tracker:** income, expenses and net cash movement from recorded transactions.
-- **Client portal:** one-time, expiring invitation links to a read-only client project/invoice view. The owner creates and shares the invite manually.
-- **WhatsApp Cloud API:** authenticated owner-initiated sends, signed inbound webhook, private in-app message notifications, and optional approved-template WhatsApp alerts to the owner. Meta credentials and WhatsApp Business setup are required.
-- **ENZO AI:** AI SDK ToolLoopAgent connected to the owner's workspace. It can inspect records, create leads, draft proposals and create internal tasks.
-- **Background work:** explicitly scheduled safe internal agent tasks are stored in PostgreSQL and processed by a protected Vercel Cron route every five minutes on a compatible paid Vercel plan. Daily reports are saved as in-app notifications. WhatsApp alerts are sent only through a configured, approved message template.
+- Better Auth email/password authentication.
+- PostgreSQL data through Drizzle ORM.
+- Client CRM and lead pipeline.
+- Projects, tasks, due dates and priorities.
+- Invoices with PDF generation and manually recorded payments.
+- Proposal drafts and financial tracking.
+- Read-only client portal with expiring invitation links.
+- WhatsApp Cloud API integration for owner notifications and manually initiated client messages.
+- ENZO AI using Cloudflare Workers AI, with tools for workspace summaries, lead creation, internal tasks and proposal drafts.
+- Protected background task processing and daily owner reports.
 
-## Important boundaries
+## Zero-charge hosting architecture
 
-- This branch is a cloud-app foundation, not a deployed production service yet.
-- The AI model is real when an AI Gateway key/OIDC connection and a valid `AI_MODEL` are configured. No model API key is included in this repository.
-- Background tasks run only when the deployed cron endpoint is invoked. The included schedule is daily and is not an always-on worker. More frequent schedules require a hosting plan/provider that supports them.
-- Client-facing WhatsApp messages are only sent after a signed-in user explicitly presses Send. ENZO may send owner-only operational alerts through the configured approved template. The AI agent is not allowed to contact clients, send invoices, make purchases or financial commitments by itself.
-- A task placed on the schedule by the owner authorizes ENZO to perform safe internal preparation automatically. Any client-facing or financial action remains blocked pending explicit owner action.
-- Client portal invitations are single-use links that expire after seven days. They are not yet email-delivered; the owner copies and shares the link.
-- Invoice payments are recorded manually. No card, bank, Mobile Money or payment-gateway integration is configured.
-- Revenue and profit reports reflect entries recorded in AgencyOS; they are not bank-reconciled accounts or tax filings.
-- Do not store payment-card data, passwords for other services, or highly sensitive client information.
+- **Cloudflare Workers Free:** Next.js application runtime and public `workers.dev` URL.
+- **Cloudflare Workers AI Free allocation:** ENZO inference, limited to the published daily free allowance. Requests stop working when the free allowance is exhausted; this setup must not be upgraded to a paid plan.
+- **Supabase Free:** hosted PostgreSQL database. Free projects can pause after a period of low activity and have storage/compute limits.
+- **GitHub Free:** source control and deployment workflow.
 
-## Setup
+No custom domain is required. The Cloudflare `workers.dev` address is sufficient.
 
-1. Create a hosted PostgreSQL database (for example, a Neon PostgreSQL database) and copy its connection string.
-2. Copy `.env.example` to `.env.local` and fill in:
-   - `DATABASE_URL`
-   - `BETTER_AUTH_SECRET` (at least 32 random characters)
-   - `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL`
-   - `AI_GATEWAY_API_KEY` and `AI_MODEL`
-   - `CRON_SECRET`
-   - WhatsApp variables only if you have completed Meta WhatsApp Business setup.
-3. Install dependencies with `npm install`.
-4. For a new database, apply the schema with `npm run db:push`. For subsequent production schema changes, use `npm run db:generate` and `npm run db:migrate`.
-5. Start locally with `npm run dev`.
-6. Deploy the `agencyos-cloud-v1` branch to Vercel or another compatible Next.js host, and add the same environment variables in the hosting dashboard.
+Zero-charge means staying on the Free plans and accepting their limits. Do not enable paid upgrades, paid add-ons, paid model fallbacks, or paid WhatsApp messaging. AI usage is capped by Cloudflare's free allocation; it is not unlimited.
 
-## Environment variables
+## Cloudflare application setup
 
-See `.env.example`. Never commit `.env.local`, database URLs, API tokens, signing secrets or WhatsApp credentials.
+1. Create a Cloudflare account and enable Workers.
+2. Connect this GitHub repository to Cloudflare Workers Builds, using the `cloudflare-zero-cost` branch for the first deployment.
+3. Configure the build command as `npm run preview` only for local preview; for Workers Builds use the Cloudflare OpenNext build flow documented by Cloudflare. The project deployment command is `npm run deploy`.
+4. Add the required environment variables and secrets in the Cloudflare Worker settings:
+   - `DATABASE_URL`: Supabase PostgreSQL session-pooler connection string.
+   - `BETTER_AUTH_SECRET`: a unique random secret of at least 32 characters.
+   - `BETTER_AUTH_URL`: the deployed Worker URL.
+   - `NEXT_PUBLIC_APP_URL`: the same deployed Worker URL.
+   - `CRON_SECRET`: a separate long random secret.
+   - `AI_MODEL`: optional; defaults to `@cf/zai-org/glm-4.7-flash`.
+5. Keep the account on the Free plan. Do not add a payment method or enable paid usage if the requirement is strictly zero charge.
 
-## WhatsApp setup
+## Database setup
 
-Configure the Meta webhook callback as `https://YOUR_DOMAIN/api/whatsapp/webhook`, subscribe to `messages`, and set `WHATSAPP_WEBHOOK_VERIFY_TOKEN` plus `META_APP_SECRET`. Set `WHATSAPP_OWNER_NUMBER` in international digits and create/approve a template containing one body placeholder `{{1}}`; then configure `WHATSAPP_NOTIFY_TEMPLATE` and `WHATSAPP_NOTIFY_LANGUAGE`. Inbound messages are logged for the owner but do not trigger autonomous replies.
+1. Create a Supabase project on the Free plan.
+2. In Project Settings → Database, copy the PostgreSQL **Session pooler** connection string.
+3. Set it as the `DATABASE_URL` secret for the Cloudflare Worker.
+4. Apply the schema from a trusted local development environment using:
+   ```sh
+   npm install
+   npm run db:push
+   ```
+   Use the same Supabase connection string locally as `DATABASE_URL`. Never commit it to GitHub.
+
+Supabase Free projects may pause after a week of insufficient database activity. Restore them from the Supabase dashboard if that happens.
+
+## Local development
+
+```sh
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+For a Cloudflare Workers runtime preview:
+
+```sh
+npm run preview
+```
+
+For deployment after authenticating Wrangler to the Cloudflare account:
+
+```sh
+npm run deploy
+```
+
+## Scheduled ENZO tasks
+
+The separate Worker in `workers/cron` invokes the app's protected task endpoints:
+
+- Every five minutes: process up to five queued safe internal ENZO tasks.
+- Daily at 06:05 UTC: create the owner's daily workspace report.
+
+After the main application is deployed, set `APP_URL` and `CRON_SECRET` as secrets on the scheduled Worker, then deploy it:
+
+```sh
+npx wrangler secret put APP_URL --config workers/cron/wrangler.jsonc
+npx wrangler secret put CRON_SECRET --config workers/cron/wrangler.jsonc
+npm run deploy:cron
+```
+
+The scheduled Worker is independent of the user's computer and does not need a local machine to remain online.
+
+## Security and autonomy boundaries
+
+- ENZO may inspect the owner's workspace, create internal tasks/leads and draft proposals.
+- ENZO does not send client messages, invoices, payment requests, public posts or make financial commitments autonomously.
+- Owner-facing WhatsApp alerts are optional and require Meta credentials and an approved template. Meta messaging may not be free.
+- Never commit database URLs, authentication secrets, AI credentials or WhatsApp tokens.
+- Use unique strong secrets and keep all Cloudflare and Supabase resources on their Free plans.
 
 ## Technology
 
-Next.js App Router · TypeScript · PostgreSQL · Drizzle ORM · Better Auth · Vercel AI SDK ToolLoopAgent · Vercel AI Gateway · PDF-lib · WhatsApp Cloud API.
-
-## Deployment and commercial use
-
-Vercel Hobby is restricted to non-commercial personal use. Since AgencyOS is intended to support a business, choose a hosting plan whose terms permit commercial use before running it for client work. Check the current provider limits for cron frequency, function duration and database usage.
+Next.js 16 · TypeScript · PostgreSQL · Drizzle ORM · Better Auth · AI SDK 6 · Cloudflare Workers AI · OpenNext · Cloudflare Workers · Supabase · PDF-lib · WhatsApp Cloud API.
