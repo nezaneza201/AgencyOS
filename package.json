@@ -9,7 +9,13 @@
     "lint": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push"
+    "db:push": "drizzle-kit push",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "deploy:cron": "wrangler deploy --config workers/cron/wrangler.jsonc",
+    "preview:cron": "wrangler dev --config workers/cron/wrangler.jsonc"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.12",
@@ -21,13 +27,16 @@
     "postgres": "^3.4.7",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "zod": "^4.2.0"
+    "zod": "^4.2.0",
+    "agents": "latest"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@opennextjs/cloudflare": "latest",
+    "wrangler": "latest"
   }
 }
