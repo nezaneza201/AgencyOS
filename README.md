@@ -30,7 +30,7 @@ Zero-charge means staying on the Free plans and accepting their limits. Do not e
 
 1. Create a Cloudflare account and enable Workers.
 2. Connect this GitHub repository to Cloudflare Workers Builds, using the `cloudflare-zero-cost` branch for the first deployment.
-3. Configure the build command as `npm run preview` only for local preview; for Workers Builds use the Cloudflare OpenNext build flow documented by Cloudflare. The project deployment command is `npm run deploy`.
+3. Configure the Workers Builds build command as `npm run build:cloudflare` and the deploy command as `npx wrangler deploy`. Alternatively, authenticate Wrangler and run `npm run deploy` locally.
 4. Add the required environment variables and secrets in the Cloudflare Worker settings:
    - `DATABASE_URL`: Supabase PostgreSQL session-pooler connection string.
    - `BETTER_AUTH_SECRET`: a unique random secret of at least 32 characters.
