@@ -56,7 +56,7 @@ export async function POST(request:Request) {
     else if(body.kind==="proposal") {
       await db.insert(proposals).values({id,ownerId:owner.id,clientId:body.clientId?String(body.clientId).split("|")[0]:null,title:String(body.title||"Proposal").slice(0,180),scope:String(body.scope||"").slice(0,8000),amount:String(Number(body.amount)||0),validUntil:body.validUntil?new Date(body.validUntil):null});
     }
-    else if(body.kind==="agentTask") await db.insert(agentTasks).values({id,ownerId:owner.id,prompt:String(body.prompt||"").slice(0,4000),runAt:body.runAt?new Date(body.runAt):new Date(),requiresApproval:true});
+    else if(body.kind==="agentTask") await db.insert(agentTasks).values({id,ownerId:owner.id,prompt:String(body.prompt||"").slice(0,4000),runAt:body.runAt?new Date(body.runAt):new Date(),requiresApproval:false});
     else return NextResponse.json({error:"Unknown record type"},{status:400});
     return NextResponse.json({ok:true,id});
   } catch(e) { return NextResponse.json({error:e instanceof Error&&e.message==="UNAUTHORIZED"?"Unauthorized":"Could not save record"},{status:e instanceof Error&&e.message==="UNAUTHORIZED"?401:500}); }
