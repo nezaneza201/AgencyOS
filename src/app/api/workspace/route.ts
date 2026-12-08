@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { clients, leads, projects, tasks, invoices, transactions, agentTasks } from "@/db/schema";
+import { clients, leads, projects, tasks, invoices, transactions, agentTasks, proposals, notifications } from "@/db/schema";
 import { requireUser } from "@/lib/session";
 
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ export async function GET() {
     ]);
     const income=x.filter(v=>v.type==="income").reduce((s,v)=>s+Number(v.amount),0);
     const expenses=x.filter(v=>v.type==="expense").reduce((s,v)=>s+Number(v.amount),0);
-    return NextResponse.json({clients:c,leads:l,projects:p,tasks:t,invoices:i,transactions:x,agentTasks:a,stats:{income,expenses,net:income-expenses,openLeads:l.filter(v=>!["Won","Lost"].includes(v.stage)).length,overdueTasks:t.filter(v=>v.dueAt&&v.dueAt<new Date()&&v.status!=="done").length}});
+    return NextResponse.json({clients:c,leads:l,projects:p,tasks:t,invoices:i,transactions:x,agentTasks:a,proposals:pr,notifications:n,stats:{income,expenses,net:income-expenses,openLeads:l.filter(v=>!["Won","Lost"].includes(v.stage)).length,overdueTasks:t.filter(v=>v.dueAt&&v.dueAt<new Date()&&v.status!=="done").length}});
   } catch(e) { return NextResponse.json({error:e instanceof Error&&e.message==="UNAUTHORIZED"?"Unauthorized":"Could not load workspace"},{status:e instanceof Error&&e.message==="UNAUTHORIZED"?401:500}); }
 }
 export async function POST(request:Request) {
@@ -35,7 +35,7 @@ export async function POST(request:Request) {
       if(!client.length) return NextResponse.json({error:"Choose a client in your workspace."},{status:400});
       const count=await db.select({id:invoices.id}).from(invoices).where(eq(invoices.ownerId,user.id));
       await db.insert(invoices).values({id,ownerId:user.id,clientId:client[0].id,invoiceNumber:"NE-"+String(Date.now()).slice(-8),description:String(body.description||"Services").slice(0,500),amount:String(Number(body.amount)||0),dueAt:body.dueAt?new Date(body.dueAt):null});
-    } else if(body.kind==="transaction") await db.insert(transactions).values({id,ownerId:user.id,type:body.type==="expense"?"expense":"income",category:String(body.category||"Other"),description:String(body.description||"Entry").slice(0,200),amount:String(Number(body.amount)||0),occurredAt:body.occurredAt?new Date(body.occurredAt):new Date()});
+    } else if(body.kind==="transaction") await db.insert(transactions).values({id,ownerId:user.id,type:body.type==="expense"?"expense":"income",category:String(body.category||"Other"),description:String(body.description||"Entry").slice(0,200),amount:String(Number(body.amount)||0),occurredAt:body.occurredAt?new Date(body.occurredAt):new Date()});\n    else if(body.kind==="proposal") await db.insert(proposals).values({id,ownerId:user.id,clientId:body.clientId||null,title:String(body.title||"Proposal").slice(0,180),scope:String(body.scope||"").slice(0,8000),amount:String(Number(body.amount)||0),validUntil:body.validUntil?new Date(body.validUntil):null});
     else if(body.kind==="agentTask") await db.insert(agentTasks).values({id,ownerId:user.id,prompt:String(body.prompt||"").slice(0,4000),runAt:body.runAt?new Date(body.runAt):new Date(),requiresApproval:true});
     else return NextResponse.json({error:"Unknown record type"},{status:400});
     return NextResponse.json({ok:true,id});
