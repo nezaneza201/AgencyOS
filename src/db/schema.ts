@@ -146,3 +146,13 @@ export const notifications = pgTable("notifications", {
   read: boolean("read").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow()
 }, t => [index("notifications_owner_idx").on(t.ownerId)]);
+
+export const clientInvites = pgTable("client_invites", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull().references(() => clients.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+}, t => [index("client_invites_owner_idx").on(t.ownerId), index("client_invites_token_idx").on(t.tokenHash)]);
