@@ -1,11 +1,11 @@
-name: AgencyOS type check
+name: AgencyOS Cloudflare validation
 on:
   push:
-    branches: [main, agencyos-cloud-v1]
+    branches: [main, cloudflare-zero-cost]
   pull_request:
     branches: [main]
 jobs:
-  typecheck:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,3 +14,4 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run lint
+      - run: npm run build:cloudflare
