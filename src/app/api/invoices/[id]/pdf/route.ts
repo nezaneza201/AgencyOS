@@ -31,6 +31,6 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
     if(invoice.dueAt) page.drawText(`Due: ${invoice.dueAt.toLocaleDateString()}`,{x:48,y:447,size:10,font});
     page.drawText("Thank you for choosing NEZA ENZO.",{x:48,y:100,size:11,font,color:rgb(.3,.4,.35)});
     const bytes=await pdf.save();
-    return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition:`inline; filename="${invoice.invoiceNumber}.pdf"`,"Cache-Control":"private, no-store"}});
+    return new Response(new Uint8Array(bytes),{headers:{"Content-Type":"application/pdf","Content-Disposition": `inline; filename="${invoice.invoiceNumber}.pdf"`,"Cache-Control":"private, no-store"}});
   } catch(e) { return NextResponse.json({error:e instanceof Error&&e.message==="UNAUTHORIZED"?"Please sign in.":"Could not generate invoice."},{status:e instanceof Error&&e.message==="UNAUTHORIZED"?401:500}); }
 }
