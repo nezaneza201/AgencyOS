@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clients, leads, projects, tasks, invoices, transactions, notifications, user } from "@/db/schema";
@@ -19,7 +20,7 @@ export async function GET(request:Request) {
     const expense=x.filter(v=>v.type==="expense").reduce((s,v)=>s+Number(v.amount),0);
     const overdue=t.filter(v=>v.dueAt&&v.dueAt<new Date()&&v.status!=="done").length;
     const unpaid=i.filter(v=>v.status!=="paid").length;
-    await db.insert(notifications).values({id:crypto.randomUUID(),ownerId:owner.id,title:"Your NEZA ENZO daily report",body:`Leads: ${l.length} · Projects: ${p.length} · Overdue tasks: ${overdue} · Unpaid invoices: ${unpaid} · Recorded income: ${income.toLocaleString()} RWF · Expenses: ${expense.toLocaleString()} RWF · Net: ${(income-expense).toLocaleString()} RWF.`});
+    await db.insert(notifications).values({id:randomUUID(),ownerId:owner.id,title:"Your NEZA ENZO daily report",body:`Leads: ${l.length} · Projects: ${p.length} · Overdue tasks: ${overdue} · Unpaid invoices: ${unpaid} · Recorded income: ${income.toLocaleString()} RWF · Expenses: ${expense.toLocaleString()} RWF · Net: ${(income-expense).toLocaleString()} RWF.`});
   }
   return NextResponse.json({ok:true,owners:owners.length});
 }
